@@ -36,7 +36,6 @@
     const endCompareSep = document.getElementById('end-compare-sep');
     const endCompare = document.getElementById('end-compare');
     const btnRestart = document.getElementById('btn-restart');
-    const btnFairMode = document.getElementById('btn-fair-mode');
 
     const fx = new global.PosterFX();
     const game = new global.VisibilityGame({
@@ -116,13 +115,7 @@
           endCompareSep.hidden = true;
         }
 
-        if (game.mode === 'fair') {
-          btnRestart.textContent = '[ PLAY FAIR AGAIN ]';
-          btnFairMode.textContent = '[ REPLAY STANDARD MODE ]';
-        } else {
-          btnRestart.textContent = '[ PLAY AGAIN ]';
-          btnFairMode.textContent = '[ REPLAY IN FAIR MODE ]';
-        }
+        btnRestart.textContent = '[ PLAY AGAIN ]';
 
         endScreen.hidden = false;
         void endScreen.offsetWidth;
@@ -185,12 +178,6 @@
     btnRestart.addEventListener('click', (e) => {
       e.currentTarget.blur();
       game.startGame(game.mode);
-    });
-
-    btnFairMode.addEventListener('click', (e) => {
-      e.currentTarget.blur();
-      const nextMode = game.mode === 'fair' ? 'unequal' : 'fair';
-      game.startGame(nextMode);
     });
 
     function handlePointerMove(e) {
