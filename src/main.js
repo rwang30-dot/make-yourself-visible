@@ -142,7 +142,9 @@
       statVisibility.textContent = `${game.visibilityPct.toFixed(1)}%`;
       statObscured.textContent = `${game.obscuredPct}%`;
       statPoints.textContent = String(game.points).padStart(2, '0');
-      statTimer.textContent = `${game.getTimeRemaining().toFixed(1)}s`;
+      statTimer.textContent = game.isAtDominantScale()
+        ? 'MAX SCALE'
+        : `${game.getTimeRemaining().toFixed(1)}s`;
 
       if (game.mode === 'fair') {
         btnPayBoost.disabled = true;

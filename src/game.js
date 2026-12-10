@@ -94,6 +94,7 @@
 
       this.points = 0;
       this.particlesCollected = 0;
+      this.maxSizeHoldTimer = 0;
       this.nextBoostAt = 4.0;
       this.nextFairBoostAt = 5.0;
       this.visibilityPct = 0;
@@ -158,6 +159,7 @@
       this.nextFairBoostAt = 3.4;
       this.points = 0;
       this.particlesCollected = 0;
+      this.maxSizeHoldTimer = 0;
       this.visibilityPct = 0;
       this.obscuredPct = 0;
       this.peakObscuredPct = 0;
@@ -381,13 +383,17 @@
       return Math.max(0, GAME_DURATION - this.elapsed);
     }
 
+    getPlayerMaxRadius() {
+      return Math.min(this.width, this.height) * 0.56;
+    }
+
     getPlayerEffectiveTargetR() {
-      const maxR = Math.min(this.width, this.height) * 0.62;
+      const maxR = this.getPlayerMaxRadius();
       let r = this.player.targetR;
       if (this.player.paidBoostTimer > 0) {
         r = Math.min(maxR * 1.1, r * 1.38 + 26);
       } else if (this.player.equalBoostTimer > 0) {
-        r = Math.min(maxR, r * 1.24 + 10);
+        r = Math.min(maxR * 1.04, r * 1.24 + 10);
       }
       return r;
     }
@@ -403,22 +409,27 @@
       return this.player.r * this.getPlayerBounceScale();
     }
 
+    isAtDominantScale() {
+      const maxR = this.getPlayerMaxRadius();
+      return this.player.targetR >= maxR * 0.94 && this.player.r >= maxR * 0.9;
+    }
+
     updateVisibilityScore() {
-      const maxR = Math.min(this.width, this.height) * 0.62;
-      const maxGainedArea = Math.max(1, Math.PI * maxR * maxR - this.startArea);
+      const maxR = this.getPlayerMaxRadius();
+      const maxGainedArea = Math.max(1, Math.PI * (maxR * 0.94) * (maxR * 0.94) - this.startArea);
       const gainedArea = Math.max(0, this.player.targetArea - this.startArea);
 
-      const areaProgress = Math.min(1, gainedArea / maxGainedArea) * 72;
-      const collectProgress = Math.min(28, this.particlesCollected * 0.55);
-      const paidBonus = this.player.paidBoostTimer > 0 ? 16 : 0;
-      const fairBonus = this.player.equalBoostTimer > 0 ? 8 : 0;
+      const areaProgress = Math.min(1, gainedArea / maxGainedArea) * 84;
+      const collectProgress = Math.min(16, this.particlesCollected * 0.1);
+      const paidBonus = this.player.paidBoostTimer > 0 ? 12 : 0;
+      const fairBonus = this.player.equalBoostTimer > 0 ? 6 : 0;
       this.visibilityPct = clamp(areaProgress + collectProgress + paidBonus + fairBonus, 0, 100);
     }
 
     collectParticle(particle) {
       const screenArea = Math.max(1, this.width * this.height);
-      const areaGain = screenArea * 0.0034 * particle.weight;
-      const maxR = Math.min(this.width, this.height) * 0.62;
+      const areaGain = screenArea * 0.00085 * particle.weight;
+      const maxR = this.getPlayerMaxRadius();
 
       this.particlesCollected += 1;
       this.points += 10;
@@ -558,11 +569,12 @@
     getEndingOutcome() {
       const v = this.visibilityPct;
       const o = this.obscuredPct;
+      const durLabel = `${Math.max(1, Math.round(this.elapsed))}S`;
 
       if (this.mode === 'fair') {
         if (v >= 35 && o < 45) {
           return {
-            systemTag: 'FAIR SYSTEM · EQUAL AMPLIFICATION',
+            systemTag: `FAIR SYSTEM · ${durLabel} REPORT`,
             headline: 'SHARED VISIBILITY.',
             subhead: 'EQUAL BOOSTS KEPT VOICES IN FRAME.',
             reveal1: 'WHEN EVERY CIRCLE RECEIVES THE SAME AMPLIFICATION,',
@@ -570,8 +582,8 @@
           };
         }
         return {
-          systemTag: 'FAIR SYSTEM · EQUAL AMPLIFICATION',
-          headline: 'EQUAL AMPLIFICATION.',
+            systemTag: `FAIR SYSTEM · ${durLabel} REPORT`,
+            headline: 'EQUAL AMPLIFICATION.',
           subhead: 'NO SINGLE VOICE BOUGHT THE FEED.',
           reveal1: 'WITHOUT ALGORITHMIC FAVORITISM OR PAID REACH,',
           reveal2: 'ATTENTION SPREADS ACROSS EVERY VOICE.'
@@ -580,7 +592,7 @@
 
       if (v >= 55 && o >= 35) {
         return {
-          systemTag: 'UNEQUAL SYSTEM · 45S REPORT',
+            systemTag: `UNEQUAL SYSTEM · ${durLabel} REPORT`,
           headline: 'YOU BECAME VISIBLE.',
           subhead: 'BUT WHO DID YOU HIDE?',
           reveal1: 'YOU DOMINATED THE FRAME BY OBSCURING SMALLER VOICES.',
@@ -590,7 +602,7 @@
 
       if (v >= 45 && o < 35) {
         return {
-          systemTag: 'UNEQUAL SYSTEM · 45S REPORT',
+            systemTag: `UNEQUAL SYSTEM · ${durLabel} REPORT`,
           headline: 'YOU CLAIMED SPACE.',
           subhead: 'WITHOUT ERASING THE CROWD.',
           reveal1: 'YOU GREW VISIBLE WHILE LETTING OTHER VOICES REMAIN.',
@@ -600,7 +612,7 @@
 
       if (v < 25) {
         return {
-          systemTag: 'UNEQUAL SYSTEM · 45S REPORT',
+            systemTag: `UNEQUAL SYSTEM · ${durLabel} REPORT`,
           headline: 'STILL UNSEEN.',
           subhead: 'CROWDED OUT BY BOOSTED VOICES.',
           reveal1: 'ALGORITHMIC & PAID AMPLIFICATION DOMINATED THE SCREEN.',
@@ -609,7 +621,7 @@
       }
 
       return {
-        systemTag: 'UNEQUAL SYSTEM · 45S REPORT',
+        systemTag: `UNEQUAL SYSTEM · ${durLabel} REPORT`,
         headline: 'PARTIALLY SEEN.',
         subhead: 'CAUGHT BETWEEN BOOSTS AND NOISE.',
         reveal1: 'SOME VOICES SURGED. OTHERS SLIPPED OUT OF VIEW.',
@@ -803,6 +815,18 @@
       }
 
       this.updateVisibilityScore();
+
+      // End the round naturally once the player's circle reaches dominant full-frame size
+      if (this.isAtDominantScale()) {
+        this.maxSizeHoldTimer += dt;
+        if (this.maxSizeHoldTimer >= 1.1) {
+          this.state = 'ending';
+          this.endElapsed = 0;
+          if (this.onStateChange) this.onStateChange(this.state);
+        }
+      } else {
+        this.maxSizeHoldTimer = 0;
+      }
     }
 
     wrapEntity(ent) {
