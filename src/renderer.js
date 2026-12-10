@@ -6,6 +6,10 @@
     return x - Math.floor(x);
   }
 
+  function clampTagX(x, maxX) {
+    return Math.max(16, Math.min(maxX, x));
+  }
+
   /**
    * Flat 2D editorial graphic renderer matching the "WHO GETS SEEN?" posters.
    */
@@ -108,14 +112,28 @@
         }
       }
 
-      // Absorption ring-slice feedback (keeps eaten spot clean so particle vanishes clearly)
+      // Pixel-burst shards + ring pulse on particle collection
       for (const b of this.game.collectBursts) {
         const t = b.age / b.duration;
+        const easeOut = 1 - Math.pow(1 - t, 2);
         ctx.globalAlpha = fadeAlpha * (1 - t);
+
+        if (b.shards) {
+          for (const sh of b.shards) {
+            ctx.fillStyle = sh.color;
+            ctx.fillRect(
+              b.x + sh.dx * easeOut - sh.w * 0.5,
+              b.y + sh.dy * easeOut - sh.h * 0.5,
+              sh.w,
+              sh.h
+            );
+          }
+        }
+
         ctx.strokeStyle = P.teal;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(b.x, b.y, 4 + t * 18, 0, Math.PI * 2);
+        ctx.arc(b.x, b.y, 4 + easeOut * 20, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
@@ -151,18 +169,43 @@
       for (const v of voices) {
         if (v.boostTimer <= 0) continue;
         const alpha = Math.min(1, v.boostTimer) * fadeAlpha;
+        const label = v.boostLabel || 'ALGORITHM BOOSTED.';
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = P.black;
         ctx.font = '800 10px "Helvetica Neue", Helvetica, Arial, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
-        ctx.fillText('AMPLIFIED', v.x + v.r * 0.6, v.y - v.r * 0.6);
+
+        const tx = clampTagX(v.x + v.r * 0.55, this.width - 145);
+        const ty = Math.max(54, v.y - v.r * 0.55);
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = P.bg;
+        ctx.fillRect(tx - 3, ty - 12, tw + 6, 13);
+        ctx.fillStyle = P.black;
+        ctx.fillText(label, tx, ty);
 
         // Scanline bar accent attached to boosted circle
         const barW = 28 + Math.sin(time * 14 + v.seed) * 10;
         ctx.fillRect(v.x - v.r - 12, v.y - 2, barW, 2.5);
         ctx.fillStyle = P.grayBlue;
         ctx.fillRect(v.x - v.r - 4, v.y + 4, barW * 0.7, 2);
+      }
+
+      // Player paid or fair boost editorial tag
+      const p = this.game.player;
+      if (p.paidBoostTimer > 0 || p.equalBoostTimer > 0) {
+        const pLabel = p.paidBoostTimer > 0 ? 'PAID VISIBILITY.' : 'EQUAL BOOST.';
+        const alpha = Math.min(1, p.paidBoostTimer || p.equalBoostTimer) * fadeAlpha;
+        const pr = this.game.getPlayerDisplayRadius();
+        ctx.globalAlpha = alpha;
+        ctx.font = '800 10px "Helvetica Neue", Helvetica, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        const tw = ctx.measureText(pLabel).width;
+        const ty = Math.max(56, p.y - pr - 8);
+        ctx.fillStyle = P.bg;
+        ctx.fillRect(p.x - tw * 0.5 - 4, ty - 12, tw + 8, 13);
+        ctx.fillStyle = P.teal;
+        ctx.fillText(pLabel, p.x, ty);
       }
       ctx.restore();
     }
@@ -230,14 +273,14 @@
         isPlayer: false
       }));
 
-      const playerDisplayR = this.game.player.r * (1 + (this.game.player.scalePulse || 0));
+      const playerDisplayR = this.game.getPlayerDisplayRadius();
       entities.push({
         x: this.game.player.x,
         y: this.game.player.y,
         r: playerDisplayR,
         color: P.teal,
         seed: 777,
-        glitch: this.game.player.glitchTimer > 0,
+        glitch: this.game.player.glitchTimer > 0 || this.game.player.paidBoostTimer > 0,
         isPlayer: true
       });
 

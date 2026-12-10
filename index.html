@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MAKE YOURSELF VISIBLE. — WHO GETS SEEN?</title>
-  <link rel="stylesheet" href="style.css?v=20261210d" />
+  <link rel="stylesheet" href="style.css?v=20261210g" />
 </head>
 <body>
   <div class="poster-stage" id="poster-stage">
@@ -18,16 +18,27 @@
         <span class="visibility-readout" id="visibility-readout" hidden>
           VISIBILITY <strong id="stat-visibility">0.0%</strong>
           <span class="sep">/</span>
-          VOICES COVERED <strong id="stat-covered">00</strong>
+          OBSCURED <strong id="stat-obscured">0%</strong>
+          <span class="sep">/</span>
+          PTS <strong id="stat-points">00</strong>
         </span>
       </div>
       <div class="top-right">
         <span class="micro-cap" id="top-right-caption">VISIBILITY IS NOT EQUALITY.</span>
+        <span class="mode-tag" id="mode-tag" hidden>SYSTEM: UNEQUAL</span>
         <span class="timer-readout" id="timer-readout" hidden>
           TIME <strong id="stat-timer">45.0s</strong>
         </span>
       </div>
     </header>
+
+    <!-- Editorial Bottom Gameplay Action Bar (Paid Visibility / Fair Mode notice) -->
+    <div class="gameplay-bar" id="gameplay-bar" hidden>
+      <button class="editorial-action-btn" id="btn-pay-boost" type="button" title="Spend 30 in-game points for temporary visibility boost [B]">
+        [ PAY TO BE SEEN &middot; 30 PTS ]
+      </button>
+      <span class="action-status" id="action-status">COLLECT ATTENTION TO EARN POINTS</span>
+    </div>
 
     <!-- Start Screen Editorial Layer (Title itself is glitch/halftone rendered on canvas) -->
     <section class="screen-layer start-layer" id="start-screen" aria-label="Start screen">
@@ -49,33 +60,39 @@
     <section class="screen-layer end-layer" id="end-screen" aria-label="Ending screen" hidden>
       <div class="end-content">
         <div class="end-primary" id="end-primary">
-          <h2 class="end-headline">YOU BECAME VISIBLE.</h2>
-          <p class="end-subhead">BUT WHO DID YOU HIDE?</p>
+          <span class="end-system-tag" id="end-system-tag">UNEQUAL SYSTEM · 45S REPORT</span>
+          <h2 class="end-headline" id="end-headline">YOU BECAME VISIBLE.</h2>
+          <p class="end-subhead" id="end-subhead">BUT WHO DID YOU HIDE?</p>
         </div>
 
         <div class="end-reveal" id="end-reveal">
-          <p class="reveal-line">EVERYONE HAS A VOICE.</p>
-          <p class="reveal-line muted">NOT EVERYONE GETS SEEN.</p>
+          <p class="reveal-line" id="reveal-line-1">EVERYONE HAS A VOICE.</p>
+          <p class="reveal-line muted" id="reveal-line-2">NOT EVERYONE GETS SEEN.</p>
         </div>
 
         <div class="end-metrics" id="end-metrics">
           <span>FINAL VISIBILITY <strong id="end-visibility">0.0%</strong></span>
           <span class="sep">/</span>
-          <span>VOICES OBSCURED <strong id="end-covered">0</strong></span>
+          <span>VOICES OBSCURED <strong id="end-obscured">0%</strong> (<strong id="end-covered">0</strong>)</span>
+          <span class="sep" id="end-compare-sep" hidden>/</span>
+          <span id="end-compare" hidden></span>
         </div>
 
         <div class="end-actions">
           <button class="editorial-btn" id="btn-restart" type="button">
             [ PLAY AGAIN ]
           </button>
+          <button class="editorial-btn secondary-editorial" id="btn-fair-mode" type="button">
+            [ REPLAY IN FAIR MODE ]
+          </button>
         </div>
       </div>
     </section>
   </div>
 
-  <script defer src="src/poster-fx.js?v=20261210d"></script>
-  <script defer src="src/game.js?v=20261210d"></script>
-  <script defer src="src/renderer.js?v=20261210d"></script>
-  <script defer src="src/main.js?v=20261210d"></script>
+  <script defer src="src/poster-fx.js?v=20261210g"></script>
+  <script defer src="src/game.js?v=20261210g"></script>
+  <script defer src="src/renderer.js?v=20261210g"></script>
+  <script defer src="src/main.js?v=20261210g"></script>
 </body>
 </html>

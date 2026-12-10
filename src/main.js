@@ -8,20 +8,35 @@
     const topLeftCap = document.getElementById('top-left-caption');
     const topRightCap = document.getElementById('top-right-caption');
     const visibilityReadout = document.getElementById('visibility-readout');
+    const modeTag = document.getElementById('mode-tag');
     const timerReadout = document.getElementById('timer-readout');
     const statVisibility = document.getElementById('stat-visibility');
-    const statCovered = document.getElementById('stat-covered');
+    const statObscured = document.getElementById('stat-obscured');
+    const statPoints = document.getElementById('stat-points');
     const statTimer = document.getElementById('stat-timer');
+
+    const gameplayBar = document.getElementById('gameplay-bar');
+    const btnPayBoost = document.getElementById('btn-pay-boost');
+    const actionStatus = document.getElementById('action-status');
 
     const startScreen = document.getElementById('start-screen');
     const btnStart = document.getElementById('btn-start');
 
     const endScreen = document.getElementById('end-screen');
+    const endSystemTag = document.getElementById('end-system-tag');
+    const endHeadline = document.getElementById('end-headline');
+    const endSubhead = document.getElementById('end-subhead');
     const endReveal = document.getElementById('end-reveal');
+    const revealLine1 = document.getElementById('reveal-line-1');
+    const revealLine2 = document.getElementById('reveal-line-2');
     const endActions = endScreen.querySelector('.end-actions');
     const endVisibility = document.getElementById('end-visibility');
+    const endObscured = document.getElementById('end-obscured');
     const endCovered = document.getElementById('end-covered');
+    const endCompareSep = document.getElementById('end-compare-sep');
+    const endCompare = document.getElementById('end-compare');
     const btnRestart = document.getElementById('btn-restart');
+    const btnFairMode = document.getElementById('btn-fair-mode');
 
     const fx = new global.PosterFX();
     const game = new global.VisibilityGame({
@@ -50,7 +65,9 @@
         topLeftCap.hidden = false;
         topRightCap.hidden = false;
         visibilityReadout.hidden = true;
+        modeTag.hidden = true;
         timerReadout.hidden = true;
+        gameplayBar.hidden = true;
       } else if (state === 'playing') {
         clearEndTimers();
         startScreen.hidden = true;
@@ -62,19 +79,52 @@
         topLeftCap.hidden = true;
         topRightCap.hidden = true;
         visibilityReadout.hidden = false;
+        modeTag.hidden = false;
         timerReadout.hidden = false;
+        gameplayBar.hidden = false;
+
+        modeTag.textContent = game.mode === 'fair' ? 'SYSTEM: FAIR (EQUAL)' : 'SYSTEM: UNEQUAL';
+        updateTelemetry();
       } else if (state === 'ending') {
-        // Gameplay decelerating and fading out over ~1.8s
         visibilityReadout.hidden = true;
+        modeTag.hidden = true;
         timerReadout.hidden = true;
+        gameplayBar.hidden = true;
         topLeftCap.hidden = false;
         topRightCap.hidden = false;
       } else if (state === 'ended') {
+        const outcome = game.getEndingOutcome();
+        endSystemTag.textContent = outcome.systemTag;
+        endHeadline.textContent = outcome.headline;
+        endSubhead.textContent = outcome.subhead;
+        revealLine1.textContent = outcome.reveal1;
+        revealLine2.textContent = outcome.reveal2;
+
         endVisibility.textContent = `${game.visibilityPct.toFixed(1)}%`;
-        endCovered.textContent = String(game.coveredIds.size);
+        endObscured.textContent = `${game.obscuredPct}%`;
+        endCovered.textContent = `${game.coveredIds.size} VOICES`;
+
+        const otherMode = game.mode === 'fair' ? 'unequal' : 'fair';
+        const otherRes = game.lastResults[otherMode];
+        if (otherRes) {
+          const label = otherMode === 'fair' ? 'FAIR' : 'UNEQUAL';
+          endCompare.textContent = `VS ${label}: ${otherRes.visibilityPct.toFixed(1)}% VISIBILITY · ${otherRes.obscuredPct}% OBSCURED`;
+          endCompare.hidden = false;
+          endCompareSep.hidden = false;
+        } else {
+          endCompare.hidden = true;
+          endCompareSep.hidden = true;
+        }
+
+        if (game.mode === 'fair') {
+          btnRestart.textContent = '[ PLAY FAIR AGAIN ]';
+          btnFairMode.textContent = '[ REPLAY STANDARD MODE ]';
+        } else {
+          btnRestart.textContent = '[ PLAY AGAIN ]';
+          btnFairMode.textContent = '[ REPLAY IN FAIR MODE ]';
+        }
 
         endScreen.hidden = false;
-        // Force reflow so transition applies cleanly
         void endScreen.offsetWidth;
         endScreen.classList.add('visible');
 
@@ -82,29 +132,65 @@
         revealTimerId = setTimeout(() => {
           endReveal.classList.add('revealed');
           endActions.classList.add('revealed');
-        }, 750);
+        }, 700);
       }
     }
 
     function updateTelemetry() {
       if (game.state !== 'playing') return;
+
       statVisibility.textContent = `${game.visibilityPct.toFixed(1)}%`;
-      statCovered.textContent = String(game.coveredIds.size).padStart(2, '0');
+      statObscured.textContent = `${game.obscuredPct}%`;
+      statPoints.textContent = String(game.points).padStart(2, '0');
       statTimer.textContent = `${game.getTimeRemaining().toFixed(1)}s`;
+
+      if (game.mode === 'fair') {
+        btnPayBoost.disabled = true;
+        btnPayBoost.classList.remove('active-boost');
+        btnPayBoost.textContent = '[ PAY TO BE SEEN · DISABLED IN FAIR MODE ]';
+        actionStatus.textContent =
+          game.player.equalBoostTimer > 0
+            ? `EQUAL BOOST ACTIVE FOR ALL CIRCLES · ${game.player.equalBoostTimer.toFixed(1)}S`
+            : 'ALL VOICES RECEIVE EQUAL PERIODIC BOOSTS';
+      } else if (game.player.paidBoostTimer > 0) {
+        btnPayBoost.disabled = true;
+        btnPayBoost.classList.add('active-boost');
+        btnPayBoost.textContent = `[ PAID VISIBILITY ACTIVE · ${game.player.paidBoostTimer.toFixed(1)}S ]`;
+        actionStatus.textContent = 'PURCHASED AMPLIFICATION IN EFFECT';
+      } else {
+        btnPayBoost.classList.remove('active-boost');
+        const canAfford = game.points >= global.PAID_BOOST_COST;
+        btnPayBoost.disabled = !canAfford;
+        btnPayBoost.textContent = `[ PAY TO BE SEEN · ${global.PAID_BOOST_COST} PTS ]`;
+        actionStatus.textContent = canAfford
+          ? 'READY — CLICK OR PRESS [B] TO BUY TEMPORARY REACH'
+          : `NEED ${global.PAID_BOOST_COST - game.points} MORE PTS TO BOOST`;
+      }
     }
 
-    // Start & Play Again controls
     btnStart.addEventListener('click', (e) => {
       e.currentTarget.blur();
-      game.startGame();
+      game.startGame('unequal');
+    });
+
+    btnPayBoost.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      if (game.activatePaidBoost()) {
+        updateTelemetry();
+      }
     });
 
     btnRestart.addEventListener('click', (e) => {
       e.currentTarget.blur();
-      game.startGame();
+      game.startGame(game.mode);
     });
 
-    // Mouse / Pointer tracking on window so fast sweeps and UI edges never drop tracking
+    btnFairMode.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      const nextMode = game.mode === 'fair' ? 'unequal' : 'fair';
+      game.startGame(nextMode);
+    });
+
     function handlePointerMove(e) {
       if (game.state !== 'playing') return;
       const rect = canvas.getBoundingClientRect();
@@ -115,7 +201,6 @@
     window.addEventListener('mousemove', handlePointerMove, { passive: true });
     canvas.addEventListener('pointerdown', handlePointerMove);
 
-    // Arrow keys & WASD support
     const KEY_TO_DIR = {
       ArrowUp: 'up',
       Up: 'up',
@@ -143,9 +228,17 @@
           return;
         }
 
+        if ((e.code === 'KeyB' || e.key === 'b' || e.key === 'B') && game.state === 'playing') {
+          e.preventDefault();
+          if (game.activatePaidBoost()) {
+            updateTelemetry();
+          }
+          return;
+        }
+
         if ((e.code === 'Space' || e.code === 'Enter') && (game.state === 'start' || game.state === 'ended')) {
           e.preventDefault();
-          game.startGame();
+          game.startGame(game.mode);
         }
       },
       { capture: true }
@@ -158,7 +251,6 @@
       }
     });
 
-    // Responsive resizing
     if ('ResizeObserver' in global) {
       const ro = new ResizeObserver(() => renderer.resize());
       ro.observe(stage);
