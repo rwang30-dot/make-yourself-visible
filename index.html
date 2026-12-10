@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAKE YOURSELF VISIBLE. — WHO GETS SEEN?</title>
+  <link rel="stylesheet" href="style.css?v=20261210d" />
+</head>
+<body>
+  <div class="poster-stage" id="poster-stage">
+    <!-- Full-Viewport Flat 2D Poster & Gameplay Canvas -->
+    <canvas id="game-canvas" aria-label="Make Yourself Visible interactive canvas"></canvas>
+
+    <!-- Editorial Top Micro-Captions (Poster 2 Reference) -->
+    <header class="editorial-top" aria-label="Campaign telemetry">
+      <div class="top-left">
+        <span class="micro-cap" id="top-left-caption">WHO CONTROLS WHAT WE SEE?</span>
+        <span class="visibility-readout" id="visibility-readout" hidden>
+          VISIBILITY <strong id="stat-visibility">0.0%</strong>
+          <span class="sep">/</span>
+          VOICES COVERED <strong id="stat-covered">00</strong>
+        </span>
+      </div>
+      <div class="top-right">
+        <span class="micro-cap" id="top-right-caption">VISIBILITY IS NOT EQUALITY.</span>
+        <span class="timer-readout" id="timer-readout" hidden>
+          TIME <strong id="stat-timer">45.0s</strong>
+        </span>
+      </div>
+    </header>
+
+    <!-- Start Screen Editorial Layer (Title itself is glitch/halftone rendered on canvas) -->
+    <section class="screen-layer start-layer" id="start-screen" aria-label="Start screen">
+      <div class="start-footer">
+        <div class="editorial-statements">
+          <p class="statement-lead">EVERYONE HAS A VOICE.</p>
+          <p class="statement-sub">BUT WHO GETS SEEN?</p>
+        </div>
+        <div class="start-controls">
+          <button class="editorial-btn" id="btn-start" type="button">
+            [ START ]
+          </button>
+          <span class="control-note">MOUSE OR ARROW KEYS &middot; 45 SECONDS</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ending Screen Editorial Layer -->
+    <section class="screen-layer end-layer" id="end-screen" aria-label="Ending screen" hidden>
+      <div class="end-content">
+        <div class="end-primary" id="end-primary">
+          <h2 class="end-headline">YOU BECAME VISIBLE.</h2>
+          <p class="end-subhead">BUT WHO DID YOU HIDE?</p>
+        </div>
+
+        <div class="end-reveal" id="end-reveal">
+          <p class="reveal-line">EVERYONE HAS A VOICE.</p>
+          <p class="reveal-line muted">NOT EVERYONE GETS SEEN.</p>
+        </div>
+
+        <div class="end-metrics" id="end-metrics">
+          <span>FINAL VISIBILITY <strong id="end-visibility">0.0%</strong></span>
+          <span class="sep">/</span>
+          <span>VOICES OBSCURED <strong id="end-covered">0</strong></span>
+        </div>
+
+        <div class="end-actions">
+          <button class="editorial-btn" id="btn-restart" type="button">
+            [ PLAY AGAIN ]
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script defer src="src/poster-fx.js?v=20261210d"></script>
+  <script defer src="src/game.js?v=20261210d"></script>
+  <script defer src="src/renderer.js?v=20261210d"></script>
+  <script defer src="src/main.js?v=20261210d"></script>
+</body>
+</html>
